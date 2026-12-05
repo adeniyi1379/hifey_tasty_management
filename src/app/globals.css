@@ -12,10 +12,18 @@
   }
 
   body {
-    @apply bg-cream text-charcoal antialiased;
+    @apply overflow-x-hidden bg-cream text-charcoal antialiased;
     background-image: radial-gradient(rgba(28, 26, 22, 0.035) 1px, transparent 1px);
     background-size: 24px 24px;
     background-attachment: fixed;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  }
+
+  /* Keep native date/number controls from overflowing narrow fields. */
+  input,
+  select,
+  textarea {
+    min-width: 0;
   }
 
   h1,
@@ -55,11 +63,11 @@
   }
 
   .display-title {
-    @apply font-display text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2.35rem];
+    @apply font-display text-[1.7rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2.35rem];
   }
 
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 sm:min-h-0 sm:active:scale-100;
   }
 
   .btn-primary {
@@ -83,15 +91,15 @@
   }
 
   .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-xs;
+    @apply rounded-lg px-3 py-1.5 text-xs max-sm:px-4 max-sm:text-[13px];
   }
 
   .btn-icon {
-    @apply h-10 w-10 p-0;
+    @apply h-11 w-11 p-0 sm:h-10 sm:w-10;
   }
 
   .field {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100;
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 sm:text-sm;
   }
 
   .field-label {
@@ -123,11 +131,11 @@
   }
 
   .segmented {
-    @apply inline-flex flex-wrap gap-1 rounded-xl border border-line bg-stone-100/80 p-1;
+    @apply inline-flex flex-wrap gap-1 rounded-xl border border-line bg-stone-100/80 p-1 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:p-1;
   }
 
   .segment {
-    @apply cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold text-stone-600 transition hover:text-ink;
+    @apply cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold text-stone-600 transition hover:text-ink max-sm:min-h-[42px] max-sm:flex-none max-sm:whitespace-nowrap max-sm:px-4;
   }
 
   .segment-active {
@@ -148,6 +156,21 @@
 
   .data-table tbody {
     @apply divide-y divide-stone-100 bg-white;
+  }
+
+  /* Narrow screens: tighten every table so common columns fit without a swipe. */
+  @media (max-width: 639px) {
+    .data-table {
+      @apply text-[13px];
+    }
+
+    .data-table th {
+      @apply px-3 py-2 text-[10px] tracking-[0.1em];
+    }
+
+    .data-table td {
+      @apply px-3 py-2.5;
+    }
   }
 
   .data-table tbody tr {

@@ -15,7 +15,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
         <h1 className="display-title">{title}</h1>
@@ -23,13 +23,17 @@ export function PageHeader({
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-600">{description}</p>
         )}
       </div>
-      {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
+      {action && (
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+          {action}
+        </div>
+      )}
     </header>
   );
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("panel p-5", className)}>{children}</section>;
+  return <section className={cn("panel p-4 sm:p-5", className)}>{children}</section>;
 }
 
 const statTones = {
@@ -69,9 +73,9 @@ export function StatCard({
 }) {
   const styles = statTones[tone];
   return (
-    <Card className={cn("relative overflow-hidden", compact ? "p-4" : "p-5", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+    <Card className={cn("relative overflow-hidden", compact ? "p-3.5 sm:p-4" : undefined, className)}>
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-stone-500 sm:text-[11px] sm:tracking-[0.14em]">
           {label}
         </p>
         {Icon && (
@@ -86,8 +90,15 @@ export function StatCard({
           </span>
         )}
       </div>
-      <p className={cn("stat-value", compact ? "mt-2.5 text-[1.7rem]" : "mt-3")}>{value}</p>
-      {hint && <p className="mt-2 text-xs leading-relaxed text-stone-500">{hint}</p>}
+      <p
+        className={cn(
+          "stat-value break-words",
+          compact ? "mt-2.5 text-[1.3rem] sm:text-[1.7rem]" : "mt-3 text-[1.35rem] sm:text-[2rem]",
+        )}
+      >
+        {value}
+      </p>
+      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500 sm:mt-2 sm:text-xs">{hint}</p>}
     </Card>
   );
 }
@@ -131,12 +142,14 @@ export function EmptyState({
   );
 }
 
+type Column = string | { label: string; className?: string };
+
 export function DataTable({
   headers,
   children,
   className,
 }: {
-  headers: string[];
+  headers: Column[];
   children: ReactNode;
   className?: string;
 }) {
@@ -146,11 +159,15 @@ export function DataTable({
         <table className="data-table">
           <thead>
             <tr>
-              {headers.map((header) => (
-                <th key={header} scope="col">
-                  {header}
-                </th>
-              ))}
+              {headers.map((header) => {
+                const label = typeof header === "string" ? header : header.label;
+                const hidden = typeof header === "string" ? undefined : header.className;
+                return (
+                  <th key={label} scope="col" className={hidden}>
+                    {label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>{children}</tbody>

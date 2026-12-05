@@ -46,7 +46,7 @@ async function get<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function InventoryClient() {
+export function InventoryClient({ initialStatus = "all" }: { initialStatus?: StatusFilter }) {
   const queryClient = useQueryClient();
   const { role } = useIdentity();
   const stock = useQuery({ queryKey: ["stock"], queryFn: () => get<StockSnapshot>("/api/stock") });
@@ -64,7 +64,7 @@ export function InventoryClient() {
   const [supplierId, setSupplierId] = useState("");
   const [supplierName, setSupplierName] = useState("");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatus);
 
   const saveItem = useMutation({
     mutationFn: async () => {
@@ -179,7 +179,7 @@ export function InventoryClient() {
       )}
 
       {!limited && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Items tracked" value={counts.all} icon={Package} tone="palm" hint="Active raw materials" />
           <StatCard
             label="Low stock"
@@ -199,8 +199,8 @@ export function InventoryClient() {
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative min-w-0 flex-1 sm:min-w-[220px]">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"
             aria-hidden
@@ -214,7 +214,11 @@ export function InventoryClient() {
             aria-label="Search stock items"
           />
         </div>
-        <div className="segmented" role="group" aria-label="Filter by stock status">
+        <div
+          className="segmented max-sm:grid max-sm:grid-cols-4 max-sm:gap-1"
+          role="group"
+          aria-label="Filter by stock status"
+        >
           {(
             [
               { key: "all", label: "All" },
@@ -228,7 +232,10 @@ export function InventoryClient() {
               type="button"
               onClick={() => setStatusFilter(option.key)}
               aria-pressed={statusFilter === option.key}
-              className={cn("segment", statusFilter === option.key && "segment-active")}
+              className={cn(
+                "segment justify-center max-sm:px-2",
+                statusFilter === option.key && "segment-active",
+              )}
             >
               {option.label}
               <span className="ml-1 text-[10px] text-stone-400">{counts[option.key]}</span>
@@ -242,7 +249,14 @@ export function InventoryClient() {
           headers={
             limited
               ? ["Item", "Unit", "Status"]
-              : ["Item", "Unit", "Balance", "Reorder level", "Status", "Actions"]
+              : [
+                  "Item",
+                  { label: "Unit", className: "hidden sm:table-cell" },
+                  "Balance",
+                  { label: "Reorder level", className: "hidden sm:table-cell" },
+                  "Status",
+                  { label: "Actions", className: "hidden sm:table-cell" },
+                ]
           }
         >
           {stock.isPending &&
@@ -259,15 +273,39 @@ export function InventoryClient() {
                 <td>
                   <p className="font-semibold text-ink">{row.name}</p>
                   {row.category && <p className="mt-0.5 text-xs text-stone-500">{row.category}</p>}
+                  {canManage && row.active && (
+                    <div className="mt-1.5 flex gap-1 sm:hidden">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(row)}
+                        className="btn btn-ghost btn-sm -ml-2 text-stone-600"
+                        aria-label={`Edit ${row.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deactivate.mutate(row.id)}
+                        className="btn btn-ghost btn-sm text-stone-500 hover:text-red-700"
+                        aria-label={`Deactivate ${row.name}`}
+                      >
+                        <Archive className="h-3.5 w-3.5" aria-hidden />
+                        Deactivate
+                      </button>
+                    </div>
+                  )}
                 </td>
-                <td className="text-stone-600">{row.unit}</td>
+                <td className="hidden text-stone-600 sm:table-cell">{row.unit}</td>
                 {!limited && <td className="num font-medium">{row.quantity_on_hand}</td>}
-                {!limited && <td className="num text-stone-600">{row.reorder_level}</td>}
+                {!limited && (
+                  <td className="num hidden text-stone-600 sm:table-cell">{row.reorder_level}</td>
+                )}
                 <td>
                   <StockBadge status={row.status} />
                 </td>
                 {!limited && (
-                  <td>
+                  <td className="hidden sm:table-cell">
                     {canManage && row.active ? (
                       <div className="flex items-center gap-1">
                         <button
@@ -385,11 +423,15 @@ export function InventoryClient() {
                 </select>
               </label>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <button type="submit" disabled={saveItem.isPending} className="btn btn-primary">
+                <button
+                  type="submit"
+                  disabled={saveItem.isPending}
+                  className="btn btn-primary max-sm:w-full"
+                >
                   {saveItem.isPending ? "Saving…" : editingId ? "Save changes" : "Create item"}
                 </button>
                 {editingId && (
-                  <button type="button" onClick={resetForm} className="btn btn-secondary">
+                  <button type="button" onClick={resetForm} className="btn btn-secondary max-sm:w-full">
                     Cancel
                   </button>
                 )}
@@ -408,7 +450,7 @@ export function InventoryClient() {
               </span>
             </div>
             <form
-              className="mt-5 flex gap-2"
+              className="mt-5 flex gap-2 max-sm:flex-col"
               onSubmit={(e) => {
                 e.preventDefault();
                 addSupplier.mutate();
@@ -422,7 +464,7 @@ export function InventoryClient() {
                 className="field flex-1"
                 aria-label="New supplier name"
               />
-              <button type="submit" disabled={addSupplier.isPending} className="btn btn-secondary shrink-0">
+              <button type="submit" disabled={addSupplier.isPending} className="btn btn-secondary shrink-0 max-sm:w-full">
                 Add
               </button>
             </form>

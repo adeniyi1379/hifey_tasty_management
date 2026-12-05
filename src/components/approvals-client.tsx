@@ -196,7 +196,7 @@ export function ApprovalsClient() {
         </div>
       )}
 
-      <div className="segmented mb-5" role="group" aria-label="Approval type">
+      <div className="segmented mb-5 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Approval type">
         <button
           type="button"
           onClick={() => setTab("releases")}
@@ -229,8 +229,8 @@ export function ApprovalsClient() {
                   aria-hidden
                   className={cn("absolute inset-y-0 left-0 w-1", sufficient ? "bg-palm-400" : "bg-red-400")}
                 />
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <p className="font-display text-lg font-semibold tracking-tight">{release.reference_no}</p>
                     <p className="mt-0.5 text-xs text-stone-500">
                       {formatLocalDateTime(release.requested_at)} · Requested by {release.requested_by}
@@ -261,7 +261,14 @@ export function ApprovalsClient() {
                 </div>
 
                 <div className="mt-3">
-                  <DataTable headers={["Item", "Qty", "Unit", "Before → Projected"]}>
+                  <DataTable
+                    headers={[
+                      "Item",
+                      "Qty",
+                      { label: "Unit", className: "hidden sm:table-cell" },
+                      "Available → Projected",
+                    ]}
+                  >
                     {(release.lines ?? []).map((line) => {
                       const available = balanceMap.get(line.item_id) ?? 0;
                       const projected = available - (needed.get(line.item_id) ?? 0);
@@ -269,7 +276,7 @@ export function ApprovalsClient() {
                         <tr key={line.id}>
                           <td>{itemNames.get(line.item_id) ?? line.item_id}</td>
                           <td className="num">{Number(line.quantity)}</td>
-                          <td className="text-stone-600">{line.unit}</td>
+                          <td className="hidden text-stone-600 sm:table-cell">{line.unit}</td>
                           <td className={cn("num", projected < 0 ? "font-semibold text-red-600" : "text-stone-600")}>
                             {available} → {projected}
                           </td>
@@ -284,7 +291,7 @@ export function ApprovalsClient() {
                     type="button"
                     onClick={() => releaseAction(release.id, "authorize")}
                     disabled={!allowed || act.isPending || !sufficient}
-                    className="btn btn-success btn-sm"
+                    className="btn btn-success btn-sm max-sm:flex-1"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden />
                     Authorize
@@ -293,7 +300,7 @@ export function ApprovalsClient() {
                     type="button"
                     onClick={() => releaseAction(release.id, "reject")}
                     disabled={!allowed || act.isPending}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm max-sm:flex-1"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden />
                     Reject
@@ -302,7 +309,7 @@ export function ApprovalsClient() {
                     type="button"
                     onClick={() => releaseAction(release.id, "cancel")}
                     disabled={!allowed || act.isPending}
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-sm max-sm:flex-1"
                   >
                     Cancel
                   </button>
@@ -333,8 +340,8 @@ export function ApprovalsClient() {
                   aria-hidden
                   className={cn("absolute inset-y-0 left-0 w-1", projected < 0 ? "bg-red-400" : "bg-palm-400")}
                 />
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <p className="font-display text-lg font-semibold tracking-tight">{adjustment.reference_no}</p>
                     <p className="mt-0.5 text-xs text-stone-500">{formatLocalDateTime(adjustment.created_at)}</p>
                   </div>
@@ -370,7 +377,7 @@ export function ApprovalsClient() {
                     type="button"
                     onClick={() => adjustmentAction(adjustment.id, "authorize")}
                     disabled={!allowed || act.isPending || projected < 0}
-                    className="btn btn-success btn-sm"
+                    className="btn btn-success btn-sm max-sm:flex-1"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden />
                     Authorize
@@ -379,7 +386,7 @@ export function ApprovalsClient() {
                     type="button"
                     onClick={() => adjustmentAction(adjustment.id, "reject")}
                     disabled={!allowed || act.isPending}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm max-sm:flex-1"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden />
                     Reject
@@ -407,12 +414,12 @@ export function ApprovalsClient() {
 
       {reasonFor && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-palm-950/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-palm-950/65 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reason-title"
         >
-          <div className="w-full max-w-sm rounded-3xl border border-line bg-white p-6 shadow-lift">
+          <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-3xl sm:p-6">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-red-50 text-red-700">
               <X className="h-5 w-5" aria-hidden />
             </span>
@@ -447,7 +454,7 @@ export function ApprovalsClient() {
                   <span>{reasonError}</span>
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 max-sm:grid max-sm:grid-cols-2">
                 <button type="button" onClick={() => setReasonFor(null)} className="btn btn-secondary btn-sm">
                   Cancel
                 </button>
@@ -462,12 +469,12 @@ export function ApprovalsClient() {
 
       {pending && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-palm-950/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-palm-950/65 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pin-title"
         >
-          <div className="w-full max-w-sm rounded-3xl border border-line bg-white p-6 shadow-lift">
+          <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-3xl sm:p-6">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-50 text-brand-700">
               <LockKeyhole className="h-5 w-5" aria-hidden />
             </span>
@@ -502,7 +509,7 @@ export function ApprovalsClient() {
                   <span>{pinError}</span>
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 max-sm:grid max-sm:grid-cols-2">
                 <button type="button" onClick={closePin} className="btn btn-secondary btn-sm">
                   Cancel
                 </button>

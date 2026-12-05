@@ -162,7 +162,11 @@ export function AdjustmentsClient() {
             />
           </label>
           <div className="sm:col-span-2">
-            <button type="submit" disabled={!allowed || save.isPending} className="btn btn-primary">
+            <button
+              type="submit"
+              disabled={!allowed || save.isPending}
+              className="btn btn-primary max-sm:w-full"
+            >
               {save.isPending ? "Submitting…" : "Request Adjustment"}
             </button>
           </div>
@@ -175,27 +179,58 @@ export function AdjustmentsClient() {
           <p className="mt-0.5 text-xs text-stone-500">Every request, approved or rejected, stays on record.</p>
         </div>
       </div>
-      <DataTable headers={["Reference", "Date (WAT)", "Item", "Change", "Before → After", "Reason", "Status"]}>
-        {rows.map((adjustment) => (
-          <tr key={adjustment.id}>
-            <td className="font-semibold text-ink">{adjustment.reference_no}</td>
-            <td className="text-stone-500">{formatLocalDateTime(adjustment.created_at)}</td>
-            <td>{itemMap.get(adjustment.item_id)?.name ?? adjustment.item_id}</td>
-            <td className="num">
-              {Number(adjustment.quantity_change) > 0 ? "+" : ""}
-              {Number(adjustment.quantity_change)} {adjustment.unit}
-            </td>
-            <td className="num text-stone-600">
-              {adjustment.balance_before ?? "—"} → {adjustment.balance_after ?? "—"}
-            </td>
-            <td className="text-stone-600">{adjustment.reason}</td>
-            <td>
-              <Badge className={badgeClass[adjustment.status] ?? "bg-stone-100 text-stone-700"}>
-                {adjustment.status}
-              </Badge>
-            </td>
-          </tr>
-        ))}
+      <DataTable
+        headers={[
+          "Reference",
+          "Item",
+          { label: "Change", className: "hidden sm:table-cell" },
+          { label: "Before → After", className: "hidden md:table-cell" },
+          { label: "Reason", className: "hidden lg:table-cell" },
+          "Status",
+          { label: "Date (WAT)", className: "hidden lg:table-cell" },
+        ]}
+      >
+        {rows.map((adjustment) => {
+          const change = Number(adjustment.quantity_change);
+          return (
+            <tr key={adjustment.id}>
+              <td className="font-semibold text-ink">{adjustment.reference_no}</td>
+              <td>
+                <p className="font-medium text-ink">
+                  {itemMap.get(adjustment.item_id)?.name ?? adjustment.item_id}
+                </p>
+                {/* Phones: the hidden columns fold into this secondary line. */}
+                <p className="mt-0.5 text-xs text-stone-500 sm:hidden">
+                  <span className={change < 0 ? "font-semibold text-red-600" : "font-semibold text-palm-700"}>
+                    {change > 0 ? "+" : ""}
+                    {change} {adjustment.unit}
+                  </span>
+                  {" · "}
+                  {formatLocalDateTime(adjustment.created_at)}
+                </p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-stone-500 lg:hidden">
+                  {adjustment.reason}
+                </p>
+              </td>
+              <td className="num hidden sm:table-cell">
+                {change > 0 ? "+" : ""}
+                {change} {adjustment.unit}
+              </td>
+              <td className="num hidden text-stone-600 md:table-cell">
+                {adjustment.balance_before ?? "—"} → {adjustment.balance_after ?? "—"}
+              </td>
+              <td className="hidden text-stone-600 lg:table-cell">{adjustment.reason}</td>
+              <td>
+                <Badge className={badgeClass[adjustment.status] ?? "bg-stone-100 text-stone-700"}>
+                  {adjustment.status}
+                </Badge>
+              </td>
+              <td className="hidden text-stone-500 lg:table-cell">
+                {formatLocalDateTime(adjustment.created_at)}
+              </td>
+            </tr>
+          );
+        })}
         {adjustments.isSuccess && rows.length === 0 && (
           <tr>
             <td colSpan={7} className="px-4 py-6">

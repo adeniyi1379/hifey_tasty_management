@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -20,6 +21,19 @@ import { formatMoney } from "@/lib/format";
  * Recharts is split into this module so the dashboard shell, KPI cards and
  * period switcher can render before the (large) charting bundle arrives.
  */
+
+/** Charts need numeric sizes, so mirror the `sm` breakpoint in JS. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
 
 type Payment = { method: string; total: number };
 type TopItem = { name: string; quantity: number };
@@ -95,6 +109,7 @@ function ChartTooltip({
 
 export function CashierChart({ data }: { data: Cashier[] }) {
   const total = data.reduce((sum, row) => sum + row.total, 0);
+  const narrow = useNarrow();
   return (
     <div
       className={CHART_HEIGHT}
@@ -105,7 +120,7 @@ export function CashierChart({ data }: { data: Cashier[] }) {
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 4, right: 64, bottom: 4, left: 4 }}
+          margin={{ top: 4, right: narrow ? 48 : 64, bottom: 4, left: 0 }}
           barCategoryGap="26%"
         >
           <CartesianGrid horizontal={false} stroke="#EFE7D8" />
@@ -113,16 +128,21 @@ export function CashierChart({ data }: { data: Cashier[] }) {
           <YAxis
             type="category"
             dataKey="name"
-            width={104}
+            width={narrow ? 78 : 104}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: "#6B604F" }}
+            tick={{ fontSize: narrow ? 10 : 11, fill: "#6B604F" }}
           />
           <Tooltip
             content={<ChartTooltip total={total} shareLabel="of paid sales" />}
             cursor={{ fill: "#FAF6EE" }}
           />
-          <Bar dataKey="total" radius={[0, 6, 6, 0]} barSize={18} isAnimationActive={false}>
+          <Bar
+            dataKey="total"
+            radius={[0, 6, 6, 0]}
+            barSize={narrow ? 14 : 18}
+            isAnimationActive={false}
+          >
             {data.map((cashier, index) => (
               <Cell key={`${cashier.name}-${index}`} fill={rampAt(BRAND_RAMP, index)} />
             ))}
@@ -142,6 +162,7 @@ export function CashierChart({ data }: { data: Cashier[] }) {
 
 export function CategoryChart({ data }: { data: CategoryTotal[] }) {
   const total = data.reduce((sum, row) => sum + row.total, 0);
+  const narrow = useNarrow();
   return (
     <div
       className={CHART_HEIGHT}
@@ -152,7 +173,7 @@ export function CategoryChart({ data }: { data: CategoryTotal[] }) {
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 4, right: 64, bottom: 4, left: 4 }}
+          margin={{ top: 4, right: narrow ? 48 : 64, bottom: 4, left: 0 }}
           barCategoryGap="26%"
         >
           <CartesianGrid horizontal={false} stroke="#EFE7D8" />
@@ -160,16 +181,21 @@ export function CategoryChart({ data }: { data: CategoryTotal[] }) {
           <YAxis
             type="category"
             dataKey="name"
-            width={112}
+            width={narrow ? 84 : 112}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: "#6B604F" }}
+            tick={{ fontSize: narrow ? 10 : 11, fill: "#6B604F" }}
           />
           <Tooltip
             content={<ChartTooltip total={total} shareLabel="of dish revenue" />}
             cursor={{ fill: "#FAF6EE" }}
           />
-          <Bar dataKey="total" radius={[0, 6, 6, 0]} barSize={16} isAnimationActive={false}>
+          <Bar
+            dataKey="total"
+            radius={[0, 6, 6, 0]}
+            barSize={narrow ? 12 : 16}
+            isAnimationActive={false}
+          >
             {data.map((category, index) => (
               <Cell key={`${category.name}-${index}`} fill={rampAt(PALM_RAMP, index)} />
             ))}
@@ -188,6 +214,7 @@ export function CategoryChart({ data }: { data: CategoryTotal[] }) {
 }
 
 export function TopDishesChart({ data, itemsSold }: { data: TopItem[]; itemsSold: number }) {
+  const narrow = useNarrow();
   return (
     <div
       className={CHART_HEIGHT}
@@ -198,7 +225,7 @@ export function TopDishesChart({ data, itemsSold }: { data: TopItem[]; itemsSold
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 4, right: 56, bottom: 4, left: 4 }}
+          margin={{ top: 4, right: narrow ? 40 : 56, bottom: 4, left: 0 }}
           barCategoryGap="22%"
         >
           <CartesianGrid horizontal={false} stroke="#EFE7D8" />
@@ -206,16 +233,21 @@ export function TopDishesChart({ data, itemsSold }: { data: TopItem[]; itemsSold
           <YAxis
             type="category"
             dataKey="name"
-            width={118}
+            width={narrow ? 88 : 118}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 10.5, fill: "#6B604F" }}
+            tick={{ fontSize: narrow ? 9.5 : 10.5, fill: "#6B604F" }}
           />
           <Tooltip
             content={<ChartTooltip total={itemsSold} money={false} shareLabel="of items sold" />}
             cursor={{ fill: "#FAF6EE" }}
           />
-          <Bar dataKey="quantity" radius={[0, 5, 5, 0]} barSize={12} isAnimationActive={false}>
+          <Bar
+            dataKey="quantity"
+            radius={[0, 5, 5, 0]}
+            barSize={narrow ? 10 : 12}
+            isAnimationActive={false}
+          >
             {data.map((dish, index) => (
               <Cell key={`${dish.name}-${index}`} fill={rampAt(GOLD_RAMP, index)} />
             ))}
@@ -235,6 +267,7 @@ export function TopDishesChart({ data, itemsSold }: { data: TopItem[]; itemsSold
 
 export function PaymentChart({ data }: { data: Payment[] }) {
   const total = data.reduce((sum, row) => sum + row.total, 0);
+  const narrow = useNarrow();
   return (
     <div
       className={CHART_HEIGHT}
@@ -247,8 +280,8 @@ export function PaymentChart({ data }: { data: Payment[] }) {
             data={data}
             dataKey="total"
             nameKey="method"
-            innerRadius={48}
-            outerRadius={76}
+            innerRadius={narrow ? 40 : 48}
+            outerRadius={narrow ? 64 : 76}
             paddingAngle={2}
             isAnimationActive={false}
           >

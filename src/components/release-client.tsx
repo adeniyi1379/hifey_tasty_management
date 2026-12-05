@@ -151,19 +151,37 @@ export function ReleaseClient() {
               <h3 className="font-display text-base font-semibold">Line items</h3>
               <span className="text-xs text-stone-500">{lines.length} line{lines.length === 1 ? "" : "s"}</span>
             </div>
-            <DataTable headers={["Item", "Quantity", "Unit (auto)", "Available", "Projected"]}>
+
+            {/* Phones: one stacked card per line so nothing scrolls sideways. */}
+            <div className="grid gap-3 sm:hidden">
               {lines.map((line, index) => {
                 const available = balanceMap.get(line.item_id) ?? 0;
                 const projected = available - (needed.get(line.item_id) ?? 0);
                 return (
-                  <tr key={index}>
-                    <td>
+                  <div key={index} className="rounded-xl border border-line bg-stone-50/70 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+                        Line {index + 1}
+                      </p>
+                      {lines.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                          className="btn btn-ghost btn-sm -mr-2 text-stone-500"
+                          aria-label={`Remove line ${index + 1}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <label className="text-sm">
+                      <span className="field-label">Item</span>
                       <select
                         required
                         value={line.item_id}
                         onChange={(event) => updateLine(index, { item_id: event.target.value })}
-                        className="field min-w-[170px] py-1.5"
-                        aria-label={`Item for line ${index + 1}`}
+                        className="field"
                       >
                         <option value="">Select item</option>
                         {items.data?.map((item) => (
@@ -172,35 +190,107 @@ export function ReleaseClient() {
                           </option>
                         ))}
                       </select>
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.001"
-                        required
-                        value={line.quantity}
-                        onChange={(event) => updateLine(index, { quantity: event.target.value })}
-                        className="field w-28 py-1.5"
-                        aria-label={`Quantity for line ${index + 1}`}
-                      />
-                    </td>
-                    <td className="text-stone-500">{itemMap.get(line.item_id)?.unit ?? "—"}</td>
-                    <td className="num text-stone-600">{line.item_id ? available : "—"}</td>
-                    <td className={cn("num", projected < 0 && "font-semibold text-red-600")}>
-                      {line.item_id && Number(line.quantity) > 0 ? projected : "—"}
-                    </td>
-                  </tr>
+                    </label>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <label className="text-sm">
+                        <span className="field-label">Quantity</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          required
+                          inputMode="decimal"
+                          value={line.quantity}
+                          onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                          className="field"
+                        />
+                      </label>
+                      <div className="text-sm">
+                        <span className="field-label">Unit</span>
+                        <p className="flex h-[46px] items-center rounded-xl border border-stone-200 bg-stone-100 px-3.5 text-stone-600">
+                          {itemMap.get(line.item_id)?.unit ?? "—"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-white px-3 py-2.5 text-sm ring-1 ring-line">
+                      <p>
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-stone-500">
+                          Available
+                        </span>
+                        <span className="num font-medium">{line.item_id ? available : "—"}</span>
+                      </p>
+                      <p>
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-stone-500">
+                          Projected
+                        </span>
+                        <span
+                          className={cn(
+                            "num font-medium",
+                            projected < 0 && "font-semibold text-red-600",
+                          )}
+                        >
+                          {line.item_id && Number(line.quantity) > 0 ? projected : "—"}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
                 );
               })}
-            </DataTable>
-            <div className="mt-2 flex gap-3">
-              <button type="button" onClick={() => setLines((current) => [...current, emptyLine()])} className="btn btn-ghost btn-sm">
+            </div>
+
+            <div className="hidden sm:block">
+              <DataTable headers={["Item", "Quantity", "Unit (auto)", "Available", "Projected"]}>
+                {lines.map((line, index) => {
+                  const available = balanceMap.get(line.item_id) ?? 0;
+                  const projected = available - (needed.get(line.item_id) ?? 0);
+                  return (
+                    <tr key={index}>
+                      <td>
+                        <select
+                          required
+                          value={line.item_id}
+                          onChange={(event) => updateLine(index, { item_id: event.target.value })}
+                          className="field min-w-[170px] py-1.5"
+                          aria-label={`Item for line ${index + 1}`}
+                        >
+                          <option value="">Select item</option>
+                          {items.data?.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          required
+                          value={line.quantity}
+                          onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                          className="field w-28 py-1.5"
+                          aria-label={`Quantity for line ${index + 1}`}
+                        />
+                      </td>
+                      <td className="text-stone-500">{itemMap.get(line.item_id)?.unit ?? "—"}</td>
+                      <td className="num text-stone-600">{line.item_id ? available : "—"}</td>
+                      <td className={cn("num", projected < 0 && "font-semibold text-red-600")}>
+                        {line.item_id && Number(line.quantity) > 0 ? projected : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </DataTable>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setLines((current) => [...current, emptyLine()])} className="btn btn-ghost btn-sm max-sm:flex-1">
                 <Plus className="h-3.5 w-3.5" aria-hidden />
                 Add line
               </button>
               {lines.length > 1 && (
-                <button type="button" onClick={() => setLines((current) => current.slice(0, -1))} className="btn btn-ghost btn-sm text-stone-500">
+                <button type="button" onClick={() => setLines((current) => current.slice(0, -1))} className="btn btn-ghost btn-sm text-stone-500 max-sm:flex-1">
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   Remove last line
                 </button>
@@ -218,7 +308,7 @@ export function ReleaseClient() {
           </div>
 
           <div className="flex gap-3 sm:col-span-2">
-            <button type="submit" disabled={!allowed || save.isPending} className="btn btn-primary">
+            <button type="submit" disabled={!allowed || save.isPending} className="btn btn-primary max-sm:w-full">
               {save.isPending ? "Submitting…" : "Submit for Manager Approval"}
             </button>
           </div>

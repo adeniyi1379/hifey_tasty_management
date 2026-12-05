@@ -21,7 +21,7 @@ export function BuildProgressPage() {
   const overall = overallProgress();
   return (
     <div className="space-y-4">
-      <section className="panel p-5">
+      <section className="panel p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-xl font-semibold tracking-tight">Overall completion</h2>
@@ -42,7 +42,7 @@ export function BuildProgressPage() {
       {buildPhases.map((phase) => {
         const progress = phaseProgress(phase);
         return (
-          <section key={phase.id} className="panel p-5">
+          <section key={phase.id} className="panel p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-base font-semibold tracking-tight">
                 Phase {phase.id} — {phase.title}

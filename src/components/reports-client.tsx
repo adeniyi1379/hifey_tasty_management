@@ -184,7 +184,7 @@ export function ReportsClient() {
         title="Reports & Alerts"
         description="Stock status, movement history, reconciliation and the audit trail in one place."
       />
-      <div className="segmented mb-5" role="group" aria-label="Report type">
+      <div className="segmented mb-5 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Report type">
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -206,22 +206,37 @@ export function ReportsClient() {
 
       {tab === "stock" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <StatCard label="Healthy" value={stock.data?.counts.healthy ?? "—"} icon={PackageCheck} tone="palm" hint="Above reorder level" />
             <StatCard label="Low stock" value={stock.data?.counts.low ?? "—"} icon={AlertTriangle} tone="gold" hint="Balance ≤ reorder level" />
             <StatCard label="Out of stock" value={stock.data?.counts.out ?? "—"} icon={PackageX} tone="red" hint="Balance at zero" />
           </div>
           <div className="mt-6">
-            <DataTable headers={["Item", "Category", "Unit", "Balance", "Reorder level", "Status", "Last movement"]}>
+            <DataTable
+              headers={[
+                "Item",
+                { label: "Category", className: "hidden sm:table-cell" },
+                { label: "Unit", className: "hidden sm:table-cell" },
+                "Balance",
+                { label: "Reorder level", className: "hidden md:table-cell" },
+                "Status",
+                { label: "Last movement", className: "hidden lg:table-cell" },
+              ]}
+            >
               {(stock.data?.items ?? []).map((item) => (
                 <tr key={item.id}>
-                  <td className="font-semibold text-ink">{item.name}</td>
-                  <td className="text-stone-500">{item.category ?? "—"}</td>
-                  <td className="text-stone-600">{item.unit}</td>
+                  <td>
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    <p className="mt-0.5 text-xs text-stone-500 sm:hidden">
+                      {item.category ?? "Uncategorised"} · reorder {item.reorder_level} {item.unit}
+                    </p>
+                  </td>
+                  <td className="hidden text-stone-500 sm:table-cell">{item.category ?? "—"}</td>
+                  <td className="hidden text-stone-600 sm:table-cell">{item.unit}</td>
                   <td className="num font-medium">{item.quantity_on_hand}</td>
-                  <td className="num text-stone-600">{item.reorder_level}</td>
+                  <td className="num hidden text-stone-600 md:table-cell">{item.reorder_level}</td>
                   <td><StockBadge status={item.status} /></td>
-                  <td className="text-xs text-stone-500">{item.last_movement_at ? formatLocalDateTime(item.last_movement_at) : "—"}</td>
+                  <td className="hidden text-xs text-stone-500 lg:table-cell">{item.last_movement_at ? formatLocalDateTime(item.last_movement_at) : "—"}</td>
                 </tr>
               ))}
               {stock.isSuccess && (stock.data?.items.length ?? 0) === 0 && (
@@ -269,10 +284,10 @@ export function ReportsClient() {
       {tab === "releases" && (
         <>
           <Card>
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
               <label className="text-sm">
                 <span className="field-label">Status</span>
-                <select value={releaseStatus} onChange={(event) => setReleaseStatus(event.target.value)} className="field w-auto">
+                <select value={releaseStatus} onChange={(event) => setReleaseStatus(event.target.value)} className="field w-full sm:w-auto">
                   <option value="">All</option>
                   <option value="pending">Pending</option>
                   <option value="authorized">Authorized</option>
@@ -280,32 +295,49 @@ export function ReportsClient() {
                   <option value="cancelled">Cancelled</option>
                 </select>
               </label>
-              <label className="text-sm">
-                <span className="field-label">From (WAT)</span>
-                <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="field w-auto" />
-              </label>
-              <label className="text-sm">
-                <span className="field-label">To (WAT)</span>
-                <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="field w-auto" />
-              </label>
+              <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+                <label className="text-sm">
+                  <span className="field-label">From (WAT)</span>
+                  <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="field w-full sm:w-auto" />
+                </label>
+                <label className="text-sm">
+                  <span className="field-label">To (WAT)</span>
+                  <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="field w-full sm:w-auto" />
+                </label>
+              </div>
             </div>
           </Card>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Object.entries(releases.data?.counts ?? {}).map(([status, count]) => (
               <StatCard key={status} label={status.charAt(0).toUpperCase() + status.slice(1)} value={count} tone="plain" />
             ))}
           </div>
           <div className="mt-6">
-            <DataTable headers={["Reference", "Date (WAT)", "Status", "Requested by", "Collected by", "Reason", "Lines"]}>
+            <DataTable
+              headers={[
+                "Reference",
+                "Status",
+                "Lines",
+                { label: "Date (WAT)", className: "hidden sm:table-cell" },
+                { label: "Requested by", className: "hidden md:table-cell" },
+                { label: "Collected by", className: "hidden lg:table-cell" },
+                { label: "Reason", className: "hidden lg:table-cell" },
+              ]}
+            >
               {releaseRows.map((release) => (
                 <tr key={release.id}>
-                  <td className="font-semibold text-ink">{release.reference_no}</td>
-                  <td className="text-stone-500">{formatLocalDateTime(release.requested_at)}</td>
+                  <td>
+                    <p className="font-semibold text-ink">{release.reference_no}</p>
+                    <p className="mt-0.5 text-xs text-stone-500 sm:hidden">
+                      {formatLocalDateTime(release.requested_at)} · {release.requested_by}
+                    </p>
+                  </td>
                   <td><Badge className={statusBadge[release.status] ?? "bg-stone-100 text-stone-700"}>{release.status}</Badge></td>
-                  <td>{release.requested_by}</td>
-                  <td>{release.collected_by}</td>
-                  <td className="text-stone-600">{release.reason}</td>
                   <td className="num">{release.lines?.length ?? 0}</td>
+                  <td className="hidden text-stone-500 sm:table-cell">{formatLocalDateTime(release.requested_at)}</td>
+                  <td className="hidden md:table-cell">{release.requested_by}</td>
+                  <td className="hidden lg:table-cell">{release.collected_by}</td>
+                  <td className="hidden text-stone-600 lg:table-cell">{release.reason}</td>
                 </tr>
               ))}
               {releases.isSuccess && releaseRows.length === 0 && (
@@ -369,13 +401,13 @@ export function ReportsClient() {
       {tab === "audit" && (
         <>
           <Card>
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
               <label className="text-sm">
                 <span className="field-label">Action</span>
                 <select
                   value={auditAction}
                   onChange={(event) => setAuditAction(event.target.value)}
-                  className="field w-auto"
+                  className="field w-full sm:w-auto"
                 >
                   <option value="">All actions</option>
                   {auditActions.map((option) => (
@@ -390,7 +422,7 @@ export function ReportsClient() {
                 <select
                   value={auditEntity}
                   onChange={(event) => setAuditEntity(event.target.value)}
-                  className="field w-auto"
+                  className="field w-full sm:w-auto"
                 >
                   <option value="">All records</option>
                   {auditEntities.map((option) => (
@@ -406,15 +438,29 @@ export function ReportsClient() {
             </div>
           </Card>
           <div className="mt-4">
-            <DataTable headers={["Date/time (WAT)", "Actor role", "Action", "Entity", "Entity id", "Details"]}>
+            <DataTable
+              headers={[
+                "Action",
+                { label: "Date/time (WAT)", className: "hidden sm:table-cell" },
+                { label: "Actor role", className: "hidden md:table-cell" },
+                { label: "Entity", className: "hidden lg:table-cell" },
+                { label: "Entity id", className: "hidden xl:table-cell" },
+                { label: "Details", className: "hidden lg:table-cell" },
+              ]}
+            >
               {auditRows.map((row) => (
                 <tr key={row.id}>
-                  <td className="text-stone-500">{formatLocalDateTime(row.created_at)}</td>
-                  <td>{row.actor_role ?? "system"}</td>
-                  <td className="font-medium text-ink">{humanise(row.action)}</td>
-                  <td>{humanise(row.entity_type)}</td>
-                  <td className="font-mono text-xs">{row.entity_id ?? "—"}</td>
-                  <td className="max-w-xs truncate text-xs text-stone-500" title={row.details == null ? undefined : JSON.stringify(row.details)}>
+                  <td>
+                    <p className="font-medium text-ink">{humanise(row.action)}</p>
+                    <p className="mt-0.5 text-xs text-stone-500 sm:hidden">
+                      {formatLocalDateTime(row.created_at)} · {row.actor_role ?? "system"}
+                    </p>
+                  </td>
+                  <td className="hidden text-stone-500 sm:table-cell">{formatLocalDateTime(row.created_at)}</td>
+                  <td className="hidden md:table-cell">{row.actor_role ?? "system"}</td>
+                  <td className="hidden lg:table-cell">{humanise(row.entity_type)}</td>
+                  <td className="hidden font-mono text-xs xl:table-cell">{row.entity_id ?? "—"}</td>
+                  <td className="hidden max-w-xs truncate text-xs text-stone-500 lg:table-cell" title={row.details == null ? undefined : JSON.stringify(row.details)}>
                     {row.details == null ? "—" : JSON.stringify(row.details)}
                   </td>
                 </tr>

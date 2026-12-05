@@ -130,16 +130,33 @@ export function ReceiveClient() {
               <h3 className="font-display text-base font-semibold">Line items</h3>
               <span className="text-xs text-stone-500">{lines.length} line{lines.length === 1 ? "" : "s"}</span>
             </div>
-            <DataTable headers={["Item", "Quantity", "Unit (auto)", "Notes", "Actions"]}>
+
+            {/* Phones: one stacked card per line instead of a sideways table. */}
+            <div className="grid gap-3 sm:hidden">
               {lines.map((line, index) => (
-                <tr key={index}>
-                  <td>
+                <div key={index} className="rounded-xl border border-line bg-stone-50/70 p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+                      Line {index + 1}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                      className="btn btn-ghost btn-sm -mr-2 text-red-600 hover:bg-red-50 hover:text-red-700"
+                      disabled={lines.length === 1}
+                      aria-label={`Remove line ${index + 1}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      Remove
+                    </button>
+                  </div>
+                  <label className="text-sm">
+                    <span className="field-label">Item</span>
                     <select
                       required
                       value={line.item_id}
                       onChange={(event) => updateLine(index, { item_id: event.target.value })}
-                      className="field min-w-[170px] py-1.5"
-                      aria-label={`Item for line ${index + 1}`}
+                      className="field"
                     >
                       <option value="">Select item</option>
                       {items.data?.map((item) => (
@@ -148,50 +165,106 @@ export function ReceiveClient() {
                         </option>
                       ))}
                     </select>
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.001"
-                      required
-                      value={line.quantity}
-                      onChange={(event) => updateLine(index, { quantity: event.target.value })}
-                      className="field w-28 py-1.5"
-                      aria-label={`Quantity for line ${index + 1}`}
-                    />
-                  </td>
-                  <td className="text-stone-500">{itemMap.get(line.item_id)?.unit ?? "—"}</td>
-                  <td>
+                  </label>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <label className="text-sm">
+                      <span className="field-label">Quantity</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        required
+                        inputMode="decimal"
+                        value={line.quantity}
+                        onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                        className="field"
+                      />
+                    </label>
+                    <div className="text-sm">
+                      <span className="field-label">Unit</span>
+                      <p className="flex h-[46px] items-center rounded-xl border border-stone-200 bg-stone-100 px-3.5 text-stone-600">
+                        {itemMap.get(line.item_id)?.unit ?? "—"}
+                      </p>
+                    </div>
+                  </div>
+                  <label className="mt-3 block text-sm">
+                    <span className="field-label">Notes (optional)</span>
                     <input
                       value={line.notes}
                       onChange={(event) => updateLine(index, { notes: event.target.value })}
-                      className="field min-w-[160px] py-1.5"
-                      aria-label={`Notes for line ${index + 1}`}
+                      className="field"
+                      placeholder="Line note"
                     />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                      className="btn btn-ghost btn-sm text-red-600 hover:bg-red-50 hover:text-red-700"
-                      disabled={lines.length === 1}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      Remove
-                    </button>
-                  </td>
-                </tr>
+                  </label>
+                </div>
               ))}
-            </DataTable>
-            <button type="button" onClick={() => setLines((current) => [...current, emptyLine()])} className="btn btn-ghost btn-sm mt-2">
+            </div>
+
+            <div className="hidden sm:block">
+              <DataTable headers={["Item", "Quantity", "Unit (auto)", "Notes", "Actions"]}>
+                {lines.map((line, index) => (
+                  <tr key={index}>
+                    <td>
+                      <select
+                        required
+                        value={line.item_id}
+                        onChange={(event) => updateLine(index, { item_id: event.target.value })}
+                        className="field min-w-[170px] py-1.5"
+                        aria-label={`Item for line ${index + 1}`}
+                      >
+                        <option value="">Select item</option>
+                        {items.data?.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        required
+                        value={line.quantity}
+                        onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                        className="field w-28 py-1.5"
+                        aria-label={`Quantity for line ${index + 1}`}
+                      />
+                    </td>
+                    <td className="text-stone-500">{itemMap.get(line.item_id)?.unit ?? "—"}</td>
+                    <td>
+                      <input
+                        value={line.notes}
+                        onChange={(event) => updateLine(index, { notes: event.target.value })}
+                        className="field min-w-[160px] py-1.5"
+                        aria-label={`Notes for line ${index + 1}`}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                        className="btn btn-ghost btn-sm text-red-600 hover:bg-red-50 hover:text-red-700"
+                        disabled={lines.length === 1}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </DataTable>
+            </div>
+
+            <button type="button" onClick={() => setLines((current) => [...current, emptyLine()])} className="btn btn-ghost btn-sm mt-3 max-sm:w-full">
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add line
             </button>
           </div>
 
           <div className="flex gap-3 sm:col-span-2">
-            <button type="submit" disabled={!allowed || save.isPending} className="btn btn-primary">
+            <button type="submit" disabled={!allowed || save.isPending} className="btn btn-primary max-sm:w-full">
               {save.isPending ? "Saving…" : "Save Receipt"}
             </button>
           </div>

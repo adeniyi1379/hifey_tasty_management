@@ -64,7 +64,7 @@ export function LedgerClient() {
           <select
             value={itemId}
             onChange={(event) => setItemId(event.target.value)}
-            className="field w-auto"
+            className="field w-auto max-sm:w-full"
             aria-label="Filter ledger by item"
           >
             <option value="">All items</option>
@@ -87,30 +87,60 @@ export function LedgerClient() {
           <Badge className="bg-stone-100 text-stone-700">{rows.length} movements</Badge>
         )}
       </div>
-      <DataTable headers={["Date/time (WAT)", "Item", "Type", "Change", "Before", "After", "Reference", "Actor / authorizer", "Reason"]}>
-        {rows.map((row) => (
-          <tr key={row.id}>
-            <td className="text-stone-500">{formatLocalDateTime(row.occurred_at)}</td>
-            <td className="font-semibold text-ink">{itemNames.get(row.item_id) ?? row.item_id}</td>
-            <td>
-              <Badge className={badgeClass[row.movement_type] ?? "bg-stone-100 text-stone-700"}>
-                {row.movement_type}
-              </Badge>
-            </td>
-            <td className={cn("num font-medium", Number(row.quantity_change) < 0 ? "text-red-600" : "text-palm-700")}>
-              {Number(row.quantity_change) > 0 ? "+" : ""}
-              {Number(row.quantity_change)} {row.unit}
-            </td>
-            <td className="num text-stone-600">{Number(row.balance_before)}</td>
-            <td className="num text-stone-600">{Number(row.balance_after)}</td>
-            <td className="font-medium">{row.reference_no}</td>
-            <td className="text-stone-600">
-              {row.actor}
-              {row.authorizer ? ` / ${row.authorizer}` : ""}
-            </td>
-            <td className="text-stone-500">{row.reason ?? "—"}</td>
-          </tr>
-        ))}
+      <DataTable
+        headers={[
+          "Item",
+          "Type",
+          "Change",
+          { label: "Date/time (WAT)", className: "hidden md:table-cell" },
+          { label: "Before", className: "hidden md:table-cell" },
+          { label: "After", className: "hidden md:table-cell" },
+          { label: "Reference", className: "hidden sm:table-cell" },
+          { label: "Actor / authorizer", className: "hidden xl:table-cell" },
+          { label: "Reason", className: "hidden lg:table-cell" },
+        ]}
+      >
+        {rows.map((row) => {
+          const change = Number(row.quantity_change);
+          return (
+            <tr key={row.id}>
+              <td>
+                <p className="font-semibold text-ink">
+                  {itemNames.get(row.item_id) ?? row.item_id}
+                </p>
+                {/* Phones: fold date and reference under the item name. */}
+                <p className="mt-0.5 text-xs text-stone-500 md:hidden">
+                  {formatLocalDateTime(row.occurred_at)}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-stone-500 sm:hidden">
+                  {row.reference_no}
+                </p>
+              </td>
+              <td>
+                <Badge className={badgeClass[row.movement_type] ?? "bg-stone-100 text-stone-700"}>
+                  {row.movement_type}
+                </Badge>
+              </td>
+              <td className={cn("num font-medium", change < 0 ? "text-red-600" : "text-palm-700")}>
+                {change > 0 ? "+" : ""}
+                {change} {row.unit}
+              </td>
+              <td className="hidden text-stone-500 md:table-cell">
+                {formatLocalDateTime(row.occurred_at)}
+              </td>
+              <td className="num hidden text-stone-600 md:table-cell">
+                {Number(row.balance_before)}
+              </td>
+              <td className="num hidden text-stone-600 md:table-cell">{Number(row.balance_after)}</td>
+              <td className="hidden font-medium sm:table-cell">{row.reference_no}</td>
+              <td className="hidden text-stone-600 xl:table-cell">
+                {row.actor}
+                {row.authorizer ? ` / ${row.authorizer}` : ""}
+              </td>
+              <td className="hidden text-stone-500 lg:table-cell">{row.reason ?? "—"}</td>
+            </tr>
+          );
+        })}
         {ledger.isSuccess && rows.length === 0 && (
           <tr>
             <td colSpan={9} className="px-4 py-6">

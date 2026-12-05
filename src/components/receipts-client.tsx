@@ -76,7 +76,7 @@ export function ReceiptsClient() {
         )}
         {rows.map((receipt) => (
           <Card key={receipt.id} className="overflow-hidden p-0">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-stone-50/60 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-stone-50/60 px-4 py-4 sm:px-5">
               <div>
                 <p className="font-display text-lg font-semibold tracking-tight">{receipt.reference_no}</p>
                 <p className="mt-0.5 text-xs text-stone-500">
@@ -88,15 +88,30 @@ export function ReceiptsClient() {
                 {receipt.lines?.length ?? 0} line{receipt.lines?.length === 1 ? "" : "s"}
               </Badge>
             </div>
-            {receipt.notes && <p className="px-5 pt-4 text-sm text-stone-600">{receipt.notes}</p>}
-            <div className="p-5">
-              <DataTable headers={["Item", "Quantity", "Unit", "Line notes"]}>
+            {receipt.notes && <p className="px-4 pt-4 text-sm text-stone-600 sm:px-5">{receipt.notes}</p>}
+            <div className="p-4 sm:p-5">
+              <DataTable
+                headers={[
+                  "Item",
+                  "Quantity",
+                  { label: "Unit", className: "hidden sm:table-cell" },
+                  { label: "Line notes", className: "hidden md:table-cell" },
+                ]}
+              >
                 {(receipt.lines ?? []).map((line) => (
                   <tr key={line.id}>
-                    <td className="font-medium text-ink">{itemNames.get(line.item_id) ?? line.item_id}</td>
+                    <td className="font-medium text-ink">
+                      {itemNames.get(line.item_id) ?? line.item_id}
+                      <span className="ml-1.5 text-xs text-stone-500 sm:hidden">({line.unit})</span>
+                      {line.notes && (
+                        <span className="mt-0.5 block text-xs text-stone-500 md:hidden">
+                          {line.notes}
+                        </span>
+                      )}
+                    </td>
                     <td className="num">{Number(line.quantity)}</td>
-                    <td className="text-stone-600">{line.unit}</td>
-                    <td className="text-stone-500">{line.notes ?? "—"}</td>
+                    <td className="hidden text-stone-600 sm:table-cell">{line.unit}</td>
+                    <td className="hidden text-stone-500 md:table-cell">{line.notes ?? "—"}</td>
                   </tr>
                 ))}
               </DataTable>

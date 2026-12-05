@@ -193,14 +193,14 @@ export function DashboardClient({ initialData }: { initialData?: DashboardPayloa
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="segmented" role="group" aria-label="Sales period">
+        <div className="segmented max-sm:grid max-sm:grid-cols-2 max-sm:gap-1.5" role="group" aria-label="Sales period">
           {SALES_PERIODS.map((option) => (
             <button
               key={option.key}
               type="button"
               onClick={() => setPeriod(option.key)}
               aria-pressed={period === option.key}
-              className={cn("segment", period === option.key && "segment-active")}
+              className={cn("segment justify-center", period === option.key && "segment-active")}
             >
               {option.label}
             </button>
@@ -229,7 +229,7 @@ export function DashboardClient({ initialData }: { initialData?: DashboardPayloa
       )}
 
       <div
-        className={cn("grid gap-3 sm:grid-cols-2 xl:grid-cols-4", updating && "opacity-60")}
+        className={cn("grid grid-cols-2 gap-3 xl:grid-cols-4", updating && "opacity-60")}
         aria-busy={updating}
       >
         <StatCard

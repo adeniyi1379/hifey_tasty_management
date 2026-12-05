@@ -129,7 +129,7 @@ export function LoginForm() {
         </div>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
+      <section className="flex min-h-[100dvh] items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-[420px]">
           <div className="mb-7 flex items-center justify-center gap-3 lg:hidden">
             <div className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-brand-900/10 ring-1 ring-black/5">

@@ -36,7 +36,14 @@ export function UsersPanel() {
           <span>{(users.error as Error).message}</span>
         </p>
       )}
-      <DataTable headers={["Name", "POS ID", "Role", "Status"]}>
+      <DataTable
+        headers={[
+          "Name",
+          { label: "POS ID", className: "hidden sm:table-cell" },
+          "Role",
+          "Status",
+        ]}
+      >
         {users.isPending &&
           Array.from({ length: 3 }).map((_, index) => (
             <tr key={`user-skeleton-${index}`}>
@@ -48,8 +55,15 @@ export function UsersPanel() {
         {!users.isPending &&
           rows.map((user) => (
             <tr key={user.id}>
-              <td className="font-semibold text-ink">{user.full_name}</td>
-              <td className="font-mono text-xs text-stone-500">{user.pos_user_id ?? "—"}</td>
+              <td className="font-semibold text-ink">
+                {user.full_name}
+                <span className="mt-0.5 block font-mono text-[11px] text-stone-500 sm:hidden">
+                  {user.pos_user_id ?? "No POS ID"}
+                </span>
+              </td>
+              <td className="hidden font-mono text-xs text-stone-500 sm:table-cell">
+                {user.pos_user_id ?? "—"}
+              </td>
               <td>
                 <Badge className="bg-stone-100 capitalize text-stone-700">{roleLabel(user.role)}</Badge>
               </td>
