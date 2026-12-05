@@ -1,0 +1,755 @@
+===== PAGE 1 =====
+HIFEH TASTY KITCHEN
+Web Application Developer
+Specification
+Live Sales Dashboard + Separate Raw Materials Inventory
+Version 1.2 — Updated rule: negative inventory is not allowed; low stock is shown from the configured reorder level.
+Document type Developer build specification
+Status Approved for developer handoff
+Hosting Vercel
+Cloud data Supabase
+Data source for dashboard Supabase only — not local POS database file
+Prepared 01 December 2026
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 2 =====
+Document control
+1. Purpose
+This document gives a developer everything required to build the Hifeh Tasty Kitchen web application. The application
+has two main modules on one hosted platform:
+1. Sales dashboard — reads sales and order data from Supabase, which is populated by the local POS/server.
+2. Raw materials inventory — records raw stock received and released, with manager authorization for every release.
+The raw inventory module is separate from the POS sales data. Selling a finished dish in the POS must not automatically
+deduct raw materials in this inventory system.
+2. Version history
+Version Date Change
+1.0 01 Dec
+2026
+Initial full breakdown and PDF design.
+1.1 01 Dec
+2026
+Clarified units, manager-only release authorization, optional supplier, Supabase/Vercel hosting,
+inventory separated from sales.
+1.2 01 Dec
+2026
+Negative inventory is no longer allowed. Low stock is shown based on each item's set
+reorder level.
+Current governing rule: if a release would take an item below zero, the release must be rejected with a clear
+message. The system should show the item as low stock when its balance is at or below its configured reorder level,
+not when it becomes negative.
+3. Contents
+1. Executive summary
+2. Business objectives and success criteria
+3. Scope and exclusions
+4. Roles and permissions
+5. Architecture and hosting
+6. Data sources and sync model
+7. Data model
+8. Business rules and validation
+9. Core workflows
+10. Screen specifications
+11. API and service contract
+12. UI and UX guidelines
+13. Security requirements
+14. Deployment requirements
+15. Testing and acceptance criteria
+16. Implementation roadmap
+17. Risks and mitigations
+18. Appendix — sample scenarios and sign-off
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 3 =====
+1. Executive summary
+The owner needs a hosted web application that gives a live view of the company and provides a single place to record
+raw food inventory movements. The local POS system already handles sales. That POS pushes data to Supabase. The web
+application hosted on Vercel will read from Supabase and display live sales information.
+In the same platform, the web application will provide a separate raw materials inventory system. Staff will register
+inventory when it arrives. When someone needs to collect raw materials, a release request is created. A manager must
+authorize the release before stock is deducted. Supplier information may be recorded but is optional.
+Product definition: one hosted web platform, two logically separate modules — a Supabase-powered sales
+dashboard and a Supabase-backed raw inventory ledger with manager-controlled releases.
+Key decisions
+Decision Final requirement
+Measurement units Only bag, kg, litre, pack.
+Unit conversion Not required. Rice can be tracked in bags; oil in litres.
+Supplier Optional on receipts.
+Release authorization Manager only.
+Negative stock Not allowed. Block releases that exceed available stock.
+Low stock Shown when balance is at or below the item's reorder level.
+Sales-to-inventory link None. Inventory is separate.
+Dashboard data source Supabase only; never the local POS database file.
+Hosting Vercel, accessible anywhere by HTTPS.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 4 =====
+2. Business objectives and success criteria
+2.1 Objectives
+Objective Description
+Live company visibility Show sales, orders, payment mix and top dishes from Supabase.
+Raw material accountability Record every receipt and release with user, quantity, unit and reason.
+Manager-controlled release No stock leaves inventory without manager authorization.
+Accurate stock balance Balances are calculated from ledger entries and cannot go below zero.
+Low-stock visibility Items at or below reorder level are highlighted.
+Anywhere access Owner can access the platform from Vercel on any device.
+2.2 Success criteria
+Dashboard loads from Supabase and shows a data freshness timestamp.
+Raw items can be created with one unit only: bag, kg, litre or pack.
+Receipts increase stock; authorized releases decrease stock.
+Unauthorized releases remain pending and do not change stock.
+Manager rejection leaves stock unchanged.
+Release attempts above available stock are rejected.
+Low-stock items appear when balance is at or below reorder level.
+Supplier can be blank.
+POS sales do not affect raw inventory balances.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 5 =====
+3. Scope and exclusions
+3.1 In scope
+Area Included work
+Vercel deployment Hosted web application with HTTPS and environment-based configuration.
+Sales dashboard Sales KPIs, payment breakdown, top dishes, cashier performance, last sync time.
+Raw inventory master Items with unit, reorder level, optional supplier and active flag.
+Receipts Register incoming stock.
+Releases Request, approve or reject stock release.
+Ledger Immutable movement history.
+Low-stock alerts Based on reorder level only.
+Audit log Record all sensitive actions.
+3.2 Explicit exclusions
+Excluded feature Reason
+Unit conversion Owner confirmed no conversion is needed.
+Recipe / bill of materials Inventory is not tied to sales.
+Automatic raw deduction from sales Selling a dish must not reduce raw inventory.
+Food cost from sales Not part of this phase.
+Negative inventory Now disallowed.
+Mandatory supplier Supplier is optional.
+Local POS database connection Web app connects only to Supabase.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 6 =====
+4. Roles and permissions
+4.1 Role definitions
+Role Description
+Owner Sees all dashboards and reports; manages settings and users. Does not authorize releases unless
+separately changed.
+Manager Only role allowed to authorize or reject inventory releases.
+Storekeeper Records receipts and creates release requests. Cannot authorize.
+Kitchen staff Can identify what is needed but should not manage stock balances.
+Auditor /
+Accountant
+Read-only access to reports and ledger.
+4.2 Permission matrix
+Action Owner Manager Storekeeper Kitchen staff Auditor
+View sales dashboard Yes Yes Limited No Yes
+View raw inventory Yes Yes Yes Limited Yes
+Create raw item Yes Yes No No No
+Receive stock Yes Yes Yes No No
+Create release request Yes Yes Yes No No
+Authorize release No Yes No No No
+Reject release No Yes No No No
+View ledger Yes Yes Yes No Yes
+Manage users Yes Limited No No No
+Configure Supabase connection Yes No No No No
+Server-side enforcement required: manager-only release authorization must be enforced in the API/database
+policy. Hiding a button in the UI is not sufficient.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 7 =====
+5. Architecture and hosting
+5.1 Deployment model
+Layer Platform Responsibility
+Frontend Vercel Dashboard, inventory screens, forms, reports.
+Server-side API Vercel serverless functions Business rules, manager authorization, secure Supabase access.
+Database Supabase Postgres Sales mirror tables, raw inventory tables, audit tables.
+Authentication Supabase Auth or equivalent User login and role claims.
+POS data source Local POS/server Pushes sales data to Supabase.
+5.2 Data flow
+Local POS / Server
+        |
+        | pushes sales/order data
+        v
+Supabase Postgres / Storage
+        |
+        | web app reads via API/server functions
+        v
+Vercel-hosted web application
+        |
+        |-- Sales dashboard
+        |-- Raw inventory dashboard
+        |-- Release approvals
+        |-- Reports and alerts
+5.3 Explicit connection rule
+The web application must never connect to a local POS database file such as pos.db. All reads and writes go through
+Supabase. The Vercel app has no knowledge of local file paths.
+5.4 Live dashboard behavior
+On page load, the dashboard fetches latest sales data from Supabase.
+Provide a manual Refresh button.
+Provide auto-refresh every 60 seconds.
+Display Last synced timestamp from the POS sync metadata.
+If data is stale beyond a configured threshold, show a banner: Sales data may be delayed.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 8 =====
+6. Data sources and sync model
+6.1 Sales data from Supabase
+The local POS is responsible for pushing sales data to Supabase. The web app reads only the resulting Supabase tables.
+Supabase table prefix Purpose
+pos_orders Order summaries copied from POS.
+pos_order_lines Order lines copied from POS.
+pos_users Cashier/staff names and roles for dashboard labels.
+pos_items Finished menu item names for top-dish reporting.
+pos_settings Business configuration needed for consistent reporting.
+sync_status Last successful POS push, row counts, and sync errors.
+6.2 Raw inventory data
+Raw inventory tables live in Supabase and are written by the Vercel app after business-rule validation.
+Supabase table prefix Purpose
+raw_items Raw material master list.
+raw_suppliers Optional supplier list.
+raw_stock_balances Current balance per item.
+raw_receipts Receipt header records.
+raw_receipt_lines Receipt line records.
+raw_releases Release request header and approval status.
+raw_release_lines Release line items.
+raw_stock_ledger Immutable stock movement history.
+app_audit_log Audit trail for sensitive actions.
+6.3 Freshness rule
+The dashboard must display data freshness. It should not claim "live" if Supabase has not received a POS update recently.
+Status Condition UI display
+Live Last sync within 2 minutes Live
+Delayed Last sync 2–15 minutes ago Delayed
+Stale Last sync older than 15 minutes Stale
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 9 =====
+7. Data model
+7.1 raw_items
+Field Type Rule
+id uuid / text Primary key.
+name text Required, unique per active item.
+category text Optional. Examples: grains, protein, cooking, drinks, packaging.
+unit enum Required. Allowed values: bag, kg, litre, pack.
+reorder_level numeric Required. Must be zero or greater.
+supplier_id uuid / text Optional foreign key to raw_suppliers.
+active boolean Required. Default true.
+created_at timestamp System-generated.
+updated_at timestamp System-generated.
+No conversion field. No alternative unit field. No recipe field.
+7.2 raw_suppliers
+Field Type Rule
+id uuid / text Primary key.
+name text Required.
+phone text Optional.
+email text Optional.
+address text Optional.
+active boolean Default true.
+7.3 raw_stock_balances
+Field Type Rule
+item_id uuid / text Primary key / foreign key to raw_items.
+quantity_on_hand numeric Required. Must be zero or greater.
+updated_at timestamp System-generated.
+last_movement_at timestamp Updated on receipt or authorized release.
+No negative balances. A database constraint or server-side rule must prevent quantity_on_hand from going below
+zero.
+7.4 raw_receipts
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 10 =====
+Field Type Rule
+id uuid / text Primary key.
+reference_no text Required, generated.
+received_at timestamp Required.
+supplier_id uuid / text Optional.
+received_by text Required user name or user id.
+notes text Optional.
+created_at timestamp System-generated.
+7.5 raw_receipt_lines
+Field Type Rule
+id uuid / text Primary key.
+receipt_id uuid / text Required foreign key.
+item_id uuid / text Required foreign key.
+quantity numeric Required. Must be greater than zero.
+unit enum Copied from raw_items; must be bag, kg, litre or pack.
+notes text Optional.
+7.6 raw_releases
+Field Type Rule
+id uuid / text Primary key.
+reference_no text Required, generated.
+requested_at timestamp Required.
+status enum pending, authorized, rejected.
+requested_by text Required user id/name.
+issued_by text Required user id/name.
+collected_by text Required free text or staff selection.
+reason text Required.
+authorized_by_manager text Required when status is authorized.
+authorized_at timestamp Required when status is authorized.
+rejected_by_manager text Required when status is rejected.
+rejected_at timestamp Required when status is rejected.
+rejection_reason text Optional but recommended.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 11 =====
+7.7 raw_release_lines
+Field Type Rule
+id uuid / text Primary key.
+release_id uuid / text Required foreign key.
+item_id uuid / text Required foreign key.
+quantity numeric Required. Must be greater than zero.
+unit enum Copied from raw_items.
+balance_before numeric Captured at request/approval time.
+balance_after numeric Captured after authorization. Must be zero or greater.
+7.8 raw_stock_ledger
+Field Type Rule
+id uuid / text Primary key.
+occurred_at timestamp Required.
+movement_type enum receipt, release.
+item_id uuid / text Required.
+quantity_change numeric Positive for receipt, negative for release.
+unit enum bag, kg, litre, pack.
+balance_before numeric Required.
+balance_after numeric Required. Must be zero or greater.
+reference_no text Receipt or release reference.
+actor text User who performed the action.
+authorizer text Manager, for releases only.
+reason text Required for releases.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 12 =====
+8. Business rules and validation
+8.1 Unit rule
+Each raw item has exactly one unit.
+Allowed units: bag, kg, litre, pack.
+No conversion between units.
+All receipts and releases for an item use the item's unit.
+8.2 Supplier rule
+Supplier may be selected on a receipt.
+Supplier is optional.
+Receipt must save successfully without a supplier.
+8.3 Receipt rules
+Quantity must be greater than zero.
+Item must be active.
+Receipt increases stock balance.
+Ledger receives a positive movement.
+8.4 Release rules
+1. Release request is created with item, quantity, collected by, issued by and reason.
+2. Request starts as pending .
+3. Pending requests do not alter stock.
+4. Only a manager can authorize or reject.
+5. On authorize:
+Check available stock again.
+If quantity exceeds stock, reject authorization with an error.
+If valid, reduce stock, write ledger, mark authorized.
+6. On reject, no stock movement is written.
+No negative inventory: if current stock is 48 bags and a release of 50 bags is submitted, the manager authorization
+must fail. The release remains pending or is returned to the requester for correction. Stock must never become -2.
+8.5 Low-stock rule
+An item is low stock when:
+quantity_on_hand ≤ reorder_level
+Low stock does not block sales or releases.
+Low stock is a dashboard/status alert only.
+Low stock is based on the configured level, not on zero.
+Out of stock is a separate stronger status when quantity_on_hand = 0.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 13 =====
+Balance Reorder level Status UI badge
+48 10 Healthy Healthy
+10 10 Low stock Low
+8 10 Low stock Low
+0 10 Out of stock Out
+8.6 Audit rule
+Every write action must create an audit entry:
+Item created or changed
+Receipt saved
+Release created
+Release authorized
+Release rejected
+User role changed
+Settings changed
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 14 =====
+9. Core workflows
+9.1 Receive stock
+Step Actor Action System result
+1 Storekeeper Open Receive Stock. Form displayed.
+2 Storekeeper Select item and quantity. Unit auto-filled from item.
+3 Storekeeper Optionally select supplier. Supplier saved if present.
+4 Storekeeper Save. Receipt created; balance increases; ledger written.
+Example: Receive 50 bags of rice. Balance changes from 0 to 50 bags. Ledger records +50.
+9.2 Create release request
+Step Actor Action System result
+1 Storekeeper Open Release Stock. Form displayed.
+2 Storekeeper Select item, quantity, collector, reason. Validation runs.
+3 Storekeeper Submit request. Release status becomes pending. Stock unchanged.
+4 System Notify manager queue. Manager sees pending approval.
+9.3 Manager authorization
+Step Actor Action System result
+1 Manager Open approval queue. Pending releases listed.
+2 Manager Review collector, reason, item, quantity. Context displayed.
+3 Manager Click Authorize. Stock rechecked.
+4a System Stock sufficient. Deduct stock, write ledger, mark authorized.
+4b System Stock insufficient. Block authorization, show error, no ledger entry.
+9.4 Manager rejection
+Step Actor Action System result
+1 Manager Click Reject. Status becomes rejected.
+2 System Save rejection reason. No stock change.
+9.5 Dashboard refresh
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 15 =====
+Step Actor Action System result
+1 Owner Open dashboard. App fetches Supabase sales data.
+2 System Read sync_status. Freshness badge shown.
+3 Owner Click Refresh or wait for auto-refresh. Latest Supabase rows displayed.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 16 =====
+10. Screen specifications
+10.1 Sales dashboard
+₦0
+Today's sales
+0
+Paid orders
+₦0
+Average order
+Live
+Sync status
+Widget Data source Notes
+Today's sales pos_orders Paid orders only.
+Payment breakdown pos_orders Cash, card, transfer.
+Top dishes pos_order_lines Exclude combo component lines if flagged.
+Cashier performance pos_orders + pos_users Sales by user.
+Last synced sync_status Must be visible.
+10.2 Raw inventory dashboard
+0
+Items tracked
+0
+Low stock
+0
+Out of stock
+0
+Pending approvals
+Widget Behavior
+Stock table Item, unit, balance, reorder level, status.
+Low stock list Items where balance ≤ reorder level.
+Pending approvals Releases waiting for manager.
+Recent movement Latest ledger entries.
+10.3 Receive stock screen
+Receive Stock
+-----------------------------------------
+Date: [ date picker        ]
+Supplier: [ optional select ]
+Received by: [ user         ]
+Notes: [ optional text     ]
+Line items
+Item | Quantity | Unit (auto) | Notes
+Rice | 50       | bag         | opening stock
+[ Save Receipt ]   [ Cancel ]
+10.4 Release request screen
+Release Stock
+-----------------------------------------
+Item: [ select           ]
+Quantity: [ number       ]
+Unit: [ auto from item   ]
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 17 =====
+Collected by: [ name     ]
+Issued by: [ user        ]
+Reason: [ text required  ]
+Available balance: 48 bags
+Projected balance: 46 bags
+[ Submit for Manager Approval ]
+10.5 Manager approval queue
+Pending Releases
+-----------------------------------------
+REF-001 | Rice | 2 bags | Collected by Amaka
+Reason: Kitchen use | Issued by Storekeeper
+Balance before: 48 bags | After: 46 bags
+[ Authorize ]   [ Reject ]
+10.6 Stock ledger screen
+Column Description
+Date/time When movement occurred.
+Item Raw material name.
+Type Receipt or release.
+Quantity change + or - value.
+Balance before/after Must never show negative.
+Reference Receipt or release number.
+Actor / authorizer Who performed and who authorized.
+Reason Required for releases.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 18 =====
+11. API and service contract
+11.1 General conventions
+Base path: /api
+JSON request and response bodies.
+All writes require authentication.
+All release authorization requires manager role server-side.
+All money/time values use ISO formats where applicable.
+11.2 Sales dashboard endpoints
+Method Endpoint Purpose
+GET /api/dashboard/sales Return today's sales KPIs from Supabase.
+GET /api/dashboard/payments Return payment method breakdown.
+GET /api/dashboard/top-items Return top-selling finished items.
+GET /api/dashboard/cashiers Return cashier performance.
+GET /api/dashboard/sync-status Return last POS-to-Supabase sync time and status.
+11.3 Raw item endpoints
+Method Endpoint Purpose
+GET /api/raw-items List raw items.
+POST /api/raw-items Create raw item. Unit must be bag/kg/litre/pack.
+PATCH /api/raw-items/{id} Update item, including reorder level.
+POST /api/raw-items/{id}/deactivate Deactivate item without deleting history.
+11.4 Receipt endpoints
+Method Endpoint Purpose
+POST /api/receipts Create receipt and update stock.
+GET /api/receipts List receipts.
+GET /api/receipts/{id} View one receipt.
+11.5 Release endpoints
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 19 =====
+Method Endpoint Purpose
+POST /api/releases Create pending release request. Does not deduct stock.
+GET /api/releases?status=pending List pending releases for manager.
+POST /api/releases/{id}/authorize Manager-only. Rechecks stock, deducts, writes ledger.
+POST /api/releases/{id}/reject Manager-only. Marks rejected, no stock change.
+GET /api/releases/{id} View release details.
+11.6 Stock and report endpoints
+Method Endpoint Purpose
+GET /api/stock Current balances and statuses.
+GET /api/stock/low Items where balance ≤ reorder level.
+GET /api/ledger Stock movement history.
+GET /api/reports/releases Collection/release history.
+GET /api/reports/stock-status Current stock status report.
+GET /api/audit Audit trail for authorized users.
+11.7 Standard errors
+Status Meaning Example
+400 Validation error Unit must be bag, kg, litre or pack.
+401 Not logged in Session missing.
+403 Forbidden Non-manager attempted authorization.
+404 Not found Release ID does not exist.
+409 Conflict Insufficient stock for release.
+422 Business rule failure Release already authorized.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 20 =====
+12. UI and UX guidelines
+12.1 Navigation structure
+Hifeh Tasty Kitchen
+├── Sales Dashboard
+├── Raw Inventory
+│   ├── Stock Overview
+│   ├── Receive Stock
+│   ├── Release Stock
+│   ├── Approvals
+│   ├── Stock Ledger
+│   └── Reports
+└── Admin
+12.2 Visual system
+Element Guideline
+Primary colour Warm orange/red matching the POS brand.
+Healthy stock Green.
+Low stock Amber/yellow.
+Out of stock / error Red.
+Pending approval Blue or amber.
+Background Light cream/off-white.
+Text Dark charcoal/brown.
+12.3 Responsive behavior
+Desktop: sidebar navigation.
+Tablet/mobile: collapsible navigation or bottom menu.
+Tables should scroll horizontally on small screens.
+Primary actions must be reachable without deep navigation.
+12.4 Accessibility
+Use labels for every input.
+Use visible focus states.
+Do not rely on colour alone; include text badges such as Low, Out, Healthy.
+Use clear error messages near the field that failed.
+12.5 Confirmation and feedback
+Show success toast after receipt save.
+Show success toast after manager authorization.
+Show explicit error when release exceeds available stock.
+Show pending state clearly when a release is awaiting manager approval.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 21 =====
+13. Security requirements
+13.1 Supabase keys
+Never expose the Supabase service role key in frontend code. Store it only in Vercel server-side environment
+variables. Browser-side code may use only the anon key with Row Level Security enabled.
+13.2 Row Level Security
+Enable RLS on all Supabase tables.
+Users can read only what their role permits.
+Only managers can update release status to authorized or rejected.
+Only server-side functions should write ledger rows.
+Audit rows must be append-only from the application's perspective.
+13.3 Required audit fields
+Field Purpose
+actor_user_id Who performed the action.
+actor_role Role at the time of action.
+action e.g. release_authorized.
+entity_type e.g. raw_release.
+entity_id Record affected.
+details Structural details such as quantity and reason.
+created_at Timestamp.
+13.4 Data separation
+Sales dashboard reads POS-mirror tables.
+Raw inventory writes raw inventory tables.
+No automatic write from sales events into inventory tables.
+No raw inventory write into POS tables.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 22 =====
+14. Deployment requirements
+14.1 Vercel environment variables
+Variable Where used Notes
+SUPABASE_URL Server and client Project URL.
+SUPABASE_ANON_KEY Client-safe Requires RLS.
+SUPABASE_SERVICE_ROLE_KEY Server only Never expose to browser.
+DASHBOARD_REFRESH_SECONDS Server/config Default 60.
+SYNC_STALE_MINUTES Server/config Default 15.
+14.2 Deployment checklist
+1. Create Supabase project and schemas.
+2. Apply table definitions and RLS policies.
+3. Create manager, owner, storekeeper and auditor accounts.
+4. Set Vercel environment variables.
+5. Deploy web application.
+6. Configure custom domain and HTTPS.
+7. Test login and role permissions.
+8. Test dashboard against Supabase sales data.
+9. Test receipts, releases and manager approvals.
+10. Verify no connection to local POS database file exists.
+14.3 Monitoring
+Track dashboard API errors.
+Track failed logins.
+Track release authorization failures due to insufficient stock.
+Track Supabase sync freshness.
+Track Vercel function errors.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 23 =====
+15. Testing and acceptance criteria
+15.1 Functional test matrix
+Test Expected result
+Create item with unit bag/kg/litre/pack Succeeds.
+Create item with unit "box" Fails with unit validation error.
+Receive 50 bags rice Balance becomes 50; ledger has +50.
+Receive stock with no supplier Succeeds.
+Create release of 2 bags Status pending; stock unchanged.
+Storekeeper tries to authorize Blocked with 403.
+Manager authorizes 2 bags from 50 Balance becomes 48; ledger has -2.
+Manager rejects release Status rejected; stock unchanged.
+Release 50 from balance 48 Authorization blocked; no negative stock.
+Set reorder level 10 and balance 8 Item shows Low.
+Set reorder level 10 and balance 0 Item shows Out.
+Sell POS item Raw inventory balance does not change.
+Refresh dashboard Latest Supabase data displayed.
+Access app from external network Works through Vercel HTTPS.
+15.2 Acceptance scenario A — normal receipt and release
+Step Action Balance Status
+1 Receive 50 bags rice 50 bags Healthy
+2 Create release 2 bags 50 bags Pending
+3 Manager authorizes 48 bags Authorized
+15.3 Acceptance scenario B — insufficient stock
+Step Action Expected result
+1 Current balance is 48 bags. Balance shown as 48.
+2 Create release of 50 bags. Request may be created as pending, but projected balance warning is
+shown.
+3 Manager attempts
+authorization.
+Blocked with "Insufficient stock".
+4 Check balance. Still 48. No ledger entry.
+15.4 Acceptance scenario C — low stock
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 24 =====
+Item Balance Reorder level Expected status
+Rice 10 bags 10 bags Low
+Oil 8 litres 10 litres Low
+Chicken 0 kg 5 kg Out
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 25 =====
+16. Implementation roadmap
+Phase Deliverable Key work
+1 Foundation Supabase project, Vercel app, auth, environment variables, base navigation.
+2 Sales dashboard Read Supabase POS-mirror tables, KPI cards, charts, sync status, refresh.
+3 Raw inventory master Raw items, four-unit rule, suppliers optional, reorder levels, stock balances.
+4 Receipts Receive stock form, ledger writes, stock updates.
+5 Releases and approvals Release requests, manager-only authorization, rejection, insufficient-stock block.
+6 Reports and alerts Ledger, low stock, out of stock, release history, dashboard alerts.
+7 Go live Opening stock capture, staff training, parallel run, production rollout.
+Recommended build order for the developer
+1. Set up Supabase schema and RLS.
+2. Build authentication and role claims.
+3. Build dashboard read endpoints.
+4. Build dashboard UI with freshness status.
+5. Build raw item CRUD with unit validation.
+6. Build receipt workflow and ledger service.
+7. Build release request workflow.
+8. Build manager authorization with stock recheck.
+9. Build low-stock and out-of-stock logic.
+10. Build reports and audit viewer.
+11. Deploy to Vercel and run acceptance tests.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 26 =====
+17. Risks and mitigations
+Risk Impact Mitigation
+Supabase sync stops Dashboard becomes stale. Show sync status and stale banner.
+Manager authorization
+bypass
+Unauthorized stock release. Enforce in server-side API and RLS.
+Insufficient stock release Negative inventory. Recheck stock at authorization and block.
+Incorrect unit entered Bad stock records. Restrict to bag/kg/litre/pack and auto-fill unit from
+item.
+Supplier assumed mandatory Receipts fail unnecessarily. Keep supplier optional in UI and API.
+Sales and inventory confused Wrong automatic
+deductions.
+Keep modules separate; no recipe linkage.
+Secret key exposed Security breach. Service role key server-side only.
+Poor adoption Inaccurate ledger. Short training and parallel run.
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 27 =====
+18. Appendix — sample scenarios and sign-off
+18.1 Scenario: rice tracking
+Action Quantity Unit Balance after Ledger entry
+Receive rice 50 bag 50 +50
+Release to Amaka, authorized by manager 2 bag 48 -2
+Set reorder level 10 bag 48 Healthy
+Release 8 more, authorized 8 bag 40 -8
+Release 35 attempted 35 bag 40 Blocked at authorization
+18.2 Scenario: vegetable oil tracking
+Action Quantity Unit Balance after
+Receive vegetable oil 20 litre 20 litres
+Release to kitchen 3 litre 17 litres
+Reorder level is 15 litres — litre Healthy
+Release 2 litres 2 litre 15 litres — Low
+18.3 Final developer checklist
+Web app hosted on Vercel.
+Dashboard reads Supabase only.
+No local POS database file access.
+Sales and raw inventory are separate modules on the same platform.
+Raw item units limited to bag, kg, litre, pack.
+No conversions.
+Supplier optional.
+Receipts increase stock.
+Releases require manager authorization.
+Non-managers cannot authorize.
+Negative stock is impossible.
+Low stock based on reorder level.
+Ledger records every movement.
+Audit log records all sensitive actions.
+Handoff note: this document is sufficient for a developer to begin schema design, API design, UI implementation,
+deployment and acceptance testing.
+Sign-off
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales
+===== PAGE 28 =====
+Role Name Signature Date
+Owner      
+Developer      
+Project manager      
+Hifeh Tasty Kitchen — Web Application Developer Specification — v1.2
+Prepared 01 Dec 2026 · Confidential · Supabase + Vercel · Raw inventory is separate from POS sales

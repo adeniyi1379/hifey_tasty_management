@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-cream text-charcoal antialiased;
+    background-image: radial-gradient(rgba(28, 26, 22, 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-balance;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-charcoal;
+  }
+
+  *:focus-visible {
+    @apply outline-none ring-2 ring-brand-400 ring-offset-2 ring-offset-cream;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-white shadow-card;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500;
+  }
+
+  .display-title {
+    @apply font-display text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2.35rem];
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700;
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-white text-ink shadow-sm hover:border-stone-300 hover:bg-stone-50;
+  }
+
+  .btn-ghost {
+    @apply text-ink-soft hover:bg-stone-100 hover:text-ink;
+  }
+
+  .btn-success {
+    @apply bg-palm-600 text-white shadow-sm hover:bg-palm-700;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white shadow-sm hover:bg-red-700;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+
+  .btn-icon {
+    @apply h-10 w-10 p-0;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs leading-relaxed text-stone-500;
+  }
+
+  .alert {
+    @apply flex items-start gap-3 rounded-xl border px-4 py-3 text-sm;
+  }
+
+  .alert-warning {
+    @apply border-gold-300 bg-gold-50 text-gold-900;
+  }
+
+  .alert-danger {
+    @apply border-red-200 bg-red-50 text-red-800;
+  }
+
+  .alert-info {
+    @apply border-palm-200 bg-palm-50 text-palm-800;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none;
+  }
+
+  .segmented {
+    @apply inline-flex flex-wrap gap-1 rounded-xl border border-line bg-stone-100/80 p-1;
+  }
+
+  .segment {
+    @apply cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold text-stone-600 transition hover:text-ink;
+  }
+
+  .segment-active {
+    @apply bg-white text-ink shadow-sm;
+  }
+
+  .data-table {
+    @apply min-w-full divide-y divide-stone-100 text-sm;
+  }
+
+  .data-table thead {
+    @apply bg-stone-50/80 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500;
+  }
+
+  .data-table th {
+    @apply whitespace-nowrap px-4 py-3;
+  }
+
+  .data-table tbody {
+    @apply divide-y divide-stone-100 bg-white;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors;
+    /* Let the browser skip layout/paint for rows scrolled out of view. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 44px;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-brand-50/40;
+  }
+
+  .data-table td {
+    @apply px-4 py-3.5 align-middle;
+  }
+
+  .stat-value {
+    @apply font-display text-[2rem] font-semibold leading-none tracking-tight tabular-nums;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar-texture {
+    background-image: radial-gradient(circle at 1px 1px, rgba(247, 241, 229, 0.16) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .rise {
+    animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
