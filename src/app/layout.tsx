@@ -17,6 +17,7 @@ const display = Fraunces({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Hifeh Tasty Kitchen",
   title: "Hifeh Tasty Kitchen",
   description: "Live sales dashboard and raw materials inventory",
 };

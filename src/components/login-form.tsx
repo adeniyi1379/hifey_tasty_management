@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -56,11 +57,14 @@ export function LoginForm() {
         />
 
         <div className="relative flex items-center gap-3">
-          <div className="relative grid h-12 w-12 place-items-center rounded-2xl bg-brand-500 shadow-lg shadow-black/25">
-            <span className="font-display text-2xl font-semibold leading-none">H</span>
-            <span
-              aria-hidden
-              className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-palm-950 bg-gold-300"
+          <div className="relative grid h-12 w-12 place-items-center overflow-hidden rounded-2xl bg-cream shadow-lg shadow-black/25 ring-1 ring-white/15">
+            <Image
+              src="/logo.png"
+              alt="Hifeh Tasty Kitchen"
+              width={48}
+              height={48}
+              className="h-10 w-10 object-contain"
+              priority
             />
           </div>
           <div>
@@ -128,11 +132,14 @@ export function LoginForm() {
       <section className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-[420px]">
           <div className="mb-7 flex items-center justify-center gap-3 lg:hidden">
-            <div className="relative grid h-11 w-11 place-items-center rounded-2xl bg-brand-500 text-cream shadow-lg shadow-brand-900/20">
-              <span className="font-display text-xl font-semibold leading-none">H</span>
-              <span
-                aria-hidden
-                className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-cream bg-gold-300"
+            <div className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-brand-900/10 ring-1 ring-black/5">
+              <Image
+                src="/logo.png"
+                alt="Hifeh Tasty Kitchen"
+                width={44}
+                height={44}
+                className="h-9 w-9 object-contain"
+                priority
               />
             </div>
             <div>

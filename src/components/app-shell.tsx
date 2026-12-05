@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -90,11 +91,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div aria-hidden className="sidebar-texture pointer-events-none absolute inset-0 opacity-40" />
 
         <div className="relative flex items-center gap-3 px-5 py-5">
-          <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-500 shadow-lg shadow-black/25">
-            <span className="font-display text-xl font-semibold leading-none text-cream">H</span>
-            <span
-              aria-hidden
-              className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-palm-950 bg-gold-300"
+          <div className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-cream shadow-lg shadow-black/25 ring-1 ring-white/15">
+            <Image
+              src="/logo.png"
+              alt="Hifeh Tasty Kitchen"
+              width={44}
+              height={44}
+              className="h-9 w-9 object-contain"
+              priority
             />
           </div>
           <div className="min-w-0 flex-1">
