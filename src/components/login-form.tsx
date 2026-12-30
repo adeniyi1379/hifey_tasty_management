@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -15,15 +15,44 @@ import {
 } from "lucide-react";
 import { sendJson } from "@/lib/client-api";
 
+const digitsOnly = (value: string) => value.replace(/\D/g, "");
+
 export function LoginForm() {
   const router = useRouter();
+  const pinRef = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Password managers and mobile autofill can set the input's DOM value without
+  // firing React's onChange. Keep state in sync so the form never appears stuck.
+  useEffect(() => {
+    if (pin) return;
+    const sync = () => {
+      const value = digitsOnly(pinRef.current?.value ?? "");
+      if (value) setPin(value);
+    };
+    const timer = window.setInterval(sync, 250);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [pin]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    // Read the live input value so autofilled or IME-entered PINs still submit.
+    const entered = digitsOnly(pinRef.current?.value ?? pin);
+    setPin(entered);
+    if (!entered) {
+      setError("Enter your 6-digit POS PIN.");
+      pinRef.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -32,7 +61,7 @@ export function LoginForm() {
       const result = await sendJson<{ next: string }>(
         "/api/auth/pos/login",
         "POST",
-        requested ? { pin, next: requested } : { pin },
+        requested ? { pin: entered, next: requested } : { pin: entered },
       );
       router.replace(result.next);
       router.refresh();
@@ -164,13 +193,15 @@ export function LoginForm() {
                 <span className="field-label">POS PIN</span>
                 <span className="relative block">
                   <input
+                    ref={pinRef}
                     type={showPin ? "text" : "password"}
                     inputMode="numeric"
                     autoComplete="off"
                     autoFocus
                     required
+                    maxLength={12}
                     value={pin}
-                    onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+                    onChange={(event) => setPin(digitsOnly(event.target.value))}
                     className="field h-14 pr-12 text-center font-display text-2xl tracking-[0.45em]"
                     placeholder="••••"
                     aria-describedby="pin-help"
@@ -198,7 +229,7 @@ export function LoginForm() {
 
               <button
                 type="submit"
-                disabled={busy || !pin}
+                disabled={busy}
                 className="btn btn-primary w-full py-3 text-base"
               >
                 {busy ? "Signing in…" : "Sign in"}

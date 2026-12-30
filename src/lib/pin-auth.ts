@@ -63,17 +63,22 @@ export async function resolvePosUserByPin(rawPin: unknown): Promise<PosIdentity>
   const users = await activePosUsers();
   if (users.length === 0) throw new ApiError(503, "No active POS users available");
 
-  const matches: PosIdentity[] = [];
-  for (const user of users) {
-    const hash = argon2idHash(user.pin_hash);
-    if (!hash) continue;
-    try {
-      if (await verify(hash, pin)) matches.push(user);
-    } catch {
-      // A corrupt hash must not break login for other users.
-      continue;
-    }
-  }
+  // Argon2id is CPU-bound and runs on the libuv thread pool; verifying all
+  // active users in parallel keeps sign-in responsive as POS staff grow.
+  const matches = (
+    await Promise.all(
+      users.map(async (user) => {
+        const hash = argon2idHash(user.pin_hash);
+        if (!hash) return null;
+        try {
+          return (await verify(hash, pin)) ? user : null;
+        } catch {
+          // A corrupt hash must not break login for other users.
+          return null;
+        }
+      }),
+    )
+  ).filter((user): user is PosIdentity => user !== null);
 
   if (matches.length === 0) throw new ApiError(401, "Invalid PIN");
   if (matches.length > 1) {
