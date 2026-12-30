@@ -55,7 +55,9 @@ create index if not exists idx_raw_ledger_item_occurred
 -- ---------------------------------------------------------------- dashboard RPC
 -- One round trip returns every dashboard figure:
 --   totals, items sold, payment / cashier / category / top-item breakdowns and
---   the freshest POS write. Bounds are POS TEXT timestamps or NULL for all time.
+--   the freshest POS write. Cashier totals include cash / transfer / card splits
+--   so each cashier's revenue is visible by payment method.
+--   Bounds are POS TEXT timestamps or NULL for all time.
 -- Security definer because it reads users.name, which is not exposed to clients.
 create or replace function dashboard_summary(p_start text default null, p_end text default null)
 returns jsonb
@@ -65,7 +67,15 @@ security definer
 set search_path = public
 as $$
   with scoped_orders as (
-    select o.id, o.total_kobo, o.payment_method, o.user_id
+    select o.id, o.total_kobo, o.user_id,
+           case
+             when replace(lower(coalesce(o.payment_method, '')), '-', ' ') = 'cash' then 'cash'
+             when replace(lower(coalesce(o.payment_method, '')), '-', ' ') in
+               ('transfer', 'bank transfer', 'banktransfer') then 'transfer'
+             when replace(lower(coalesce(o.payment_method, '')), '-', ' ') in
+               ('card', 'pos', 'debit', 'credit') then 'card'
+             else 'other'
+           end as method_key
     from orders o
     where o.status = 'paid'
       and (p_start is null or o.created_at >= p_start)
@@ -78,14 +88,18 @@ as $$
     from scoped_orders
   ),
   payments as (
-    select coalesce(payment_method, 'unknown') as method,
+    select method_key as method,
            sum(total_kobo)::bigint as total_kobo
     from scoped_orders
-    group by coalesce(payment_method, 'unknown')
+    group by method_key
   ),
   cashiers as (
     select coalesce(u.name, 'Unknown') as name,
-           sum(so.total_kobo)::bigint as total_kobo
+           sum(so.total_kobo)::bigint as total_kobo,
+           coalesce(sum(so.total_kobo) filter (where so.method_key = 'cash'), 0)::bigint as cash_kobo,
+           coalesce(sum(so.total_kobo) filter (where so.method_key = 'transfer'), 0)::bigint as transfer_kobo,
+           coalesce(sum(so.total_kobo) filter (where so.method_key = 'card'), 0)::bigint as card_kobo,
+           coalesce(sum(so.total_kobo) filter (where so.method_key = 'other'), 0)::bigint as other_kobo
     from scoped_orders so
     left join users u on u.id = so.user_id
     group by so.user_id, coalesce(u.name, 'Unknown')
@@ -122,6 +136,7 @@ as $$
     select max(updated_at) as updated_at from orders
   )
   select jsonb_build_object(
+    'version', 2,
     'total_kobo', (select total_kobo from totals),
     'paid_orders', (select paid_orders from totals),
     'items_sold', (select quantity from items_sold),
@@ -132,7 +147,13 @@ as $$
       '[]'::jsonb
     ),
     'cashiers', coalesce(
-      (select jsonb_agg(jsonb_build_object('name', name, 'total_kobo', total_kobo)
+      (select jsonb_agg(jsonb_build_object(
+                          'name', name,
+                          'total_kobo', total_kobo,
+                          'cash_kobo', cash_kobo,
+                          'transfer_kobo', transfer_kobo,
+                          'card_kobo', card_kobo,
+                          'other_kobo', other_kobo)
                         order by total_kobo desc)
        from cashiers),
       '[]'::jsonb

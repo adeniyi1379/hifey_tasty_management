@@ -47,3 +47,32 @@ export const POS = {
 export function koboToNaira(value: number | string | null | undefined): number {
   return Number(value ?? 0) / 100;
 }
+
+/** Canonical cashier/payment breakdown buckets. `other` keeps unknown POS values visible. */
+export const PAYMENT_METHODS = ["cash", "transfer", "card"] as const;
+export const PAYMENT_METHOD_KEYS = [...PAYMENT_METHODS, "other"] as const;
+export type PaymentMethodKey = (typeof PAYMENT_METHOD_KEYS)[number];
+
+const METHOD_ALIASES: Record<string, PaymentMethodKey> = {
+  cash: "cash",
+  transfer: "transfer",
+  "bank transfer": "transfer",
+  banktransfer: "transfer",
+  card: "card",
+  pos: "card",
+  debit: "card",
+  credit: "card",
+};
+
+/** Mirrors the normalisation in 0006_performance.sql (dashboard_summary). */
+export function normalizePaymentMethod(value: string | null | undefined): PaymentMethodKey {
+  const key = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, " ");
+  return METHOD_ALIASES[key] ?? "other";
+}
+
+export function emptyMethodKobo(): Record<PaymentMethodKey, number> {
+  return { cash: 0, transfer: 0, card: 0, other: 0 };
+}

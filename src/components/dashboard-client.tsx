@@ -21,14 +21,14 @@ import {
 import { Badge, Card, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { formatLocalDateTime, formatMoney, freshnessMeta, type Freshness } from "@/lib/format";
-import type { DashboardPayload } from "@/lib/dashboard";
+import type { CashierTotal, DashboardPayload } from "@/lib/dashboard";
 import type { Role } from "@/lib/roles";
 import { SALES_PERIODS, type SalesPeriod } from "@/lib/sales-periods";
 
 type Payment = { method: string; total: number };
 type TopItem = { name: string; quantity: number };
 type CategoryTotal = { name: string; total: number };
-type Cashier = { name: string; total: number };
+type Cashier = CashierTotal;
 type Sync = { last_synced_at: string | null; freshness: Freshness; stale_threshold_minutes: number };
 
 type Dashboard = {
@@ -142,8 +142,8 @@ export function DashboardClient({ initialData }: { initialData?: DashboardPayloa
 
   const cashierHint =
     cashiers.length > 0
-      ? `Leader: ${cashiers[0].name} · ${Math.round((cashiers[0].total / (cashierTotal || 1)) * 100)}% of paid sales`
-      : "Paid sales by cashier";
+      ? `Cash, transfer & card · ${cashiers[0].name} leads (${Math.round((cashiers[0].total / (cashierTotal || 1)) * 100)}%)`
+      : "Paid sales by cashier and payment method";
   const categoryHint =
     categories.length > 0
       ? `Leader: ${categories[0].name} · ${Math.round((categories[0].total / (categoryTotal || 1)) * 100)}% of dish revenue`
